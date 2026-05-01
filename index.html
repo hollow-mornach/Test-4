@@ -1,0 +1,276 @@
+‎<!DOCTYPE html>
+‎<html lang="en">
+‎<head>
+‎<meta charset="UTF-8"/>
+‎<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+‎<title>ExamEdge</title>
+‎<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+‎
+‎<!-- ============================================================
+‎     FIREBASE — PASTE YOUR CONFIG HERE
+‎     1. Go to https://console.firebase.google.com
+‎     2. Create a project → Add Web App
+‎     3. Copy your firebaseConfig object and replace below
+‎     4. Enable: Authentication (Email/Password) + Firestore Database
+‎     ============================================================ -->
+‎<script type="module">
+‎import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+‎import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+‎         sendPasswordResetEmail, signOut, onAuthStateChanged, updatePassword,
+‎         EmailAuthProvider, reauthenticateWithCredential }
+‎  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+‎import { getFirestore, doc, setDoc, getDoc, updateDoc, collection,
+‎         query, orderBy, limit, getDocs, addDoc, serverTimestamp, where }
+‎  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+‎
+‎/* ── REPLACE THIS BLOCK WITH YOUR FIREBASE CONFIG ── */
+‎const firebaseConfig = {
+‎  apiKey: "AIzaSyCWnOkuqvTG4BPLVqM9mHUQaistptZWw70",
+‎  authDomain: "examedge-36d45.firebaseapp.com",
+‎  projectId: "examedge-36d45",
+‎  storageBucket: "examedge-36d45.firebasestorage.app",
+‎  messagingSenderId: "94975104031",
+‎  appId: "1:94975104031:web:2aa76e14f7ba84c140b12a",
+‎  measurementId: "G-LY0WH6V3VZ"
+‎};
+‎/* ── END CONFIG ── */
+‎
+‎const app  = initializeApp(firebaseConfig);
+‎const auth = getAuth(app);
+‎const db   = getFirestore(app);
+‎
+‎// ═══════════════════════════════════════════════════════
+‎//  QUESTION BANK  (20 per subject — Phase 1)
+‎// ═══════════════════════════════════════════════════════
+‎const QB = {
+‎math:[
+‎{q:"If 2x + 3 = 11, find x.",opts:["2","3","4","5"],ans:"4",exp:"2x = 8, x = 4."},
+‎{q:"Simple interest on ₦5,000 at 4% p.a. for 3 years:",opts:["₦400","₦500","₦600","₦700"],ans:"₦600",exp:"SI = PRT/100 = 5000×4×3/100 = ₦600."},
+‎{q:"Find x if log₂x = 5.",opts:["10","16","32","64"],ans:"32",exp:"x = 2⁵ = 32."},
+‎{q:"Sum of interior angles of a hexagon:",opts:["540°","620°","720°","800°"],ans:"720°",exp:"(6-2)×180 = 720°."},
+‎{q:"Simplify (x²-9)/(x-3):",opts:["x+3","x-3","x²+3","3-x"],ans:"x+3",exp:"(x+3)(x-3)/(x-3) = x+3."},
+‎{q:"Mean of 4,7,8,9,x is 7. Find x.",opts:["5","6","7","8"],ans:"7",exp:"28+x=35, x=7."},
+‎{q:"If 3^(x+1)=27, find x.",opts:["1","2","3","4"],ans:"2",exp:"3³=27, x+1=3, x=2."},
+‎{q:"Bag: 4 red, 6 blue balls. P(red)=?",opts:["2/5","3/5","1/2","1/4"],ans:"2/5",exp:"4/10=2/5."},
+‎{q:"Gradient of 3y=6x+9:",opts:["2","3","6","9"],ans:"2",exp:"y=2x+3; gradient=2."},
+‎{q:"Factorise 6x²+11x+3:",opts:["(3x+1)(2x+3)","(6x+1)(x+3)","(2x+1)(3x+3)","(x+1)(6x+3)"],ans:"(3x+1)(2x+3)",exp:"Check: 6x²+9x+2x+3 ✓"},
+‎{q:"15% of 200:",opts:["25","30","35","40"],ans:"30",exp:"0.15×200=30."},
+‎{q:"Third angle of triangle with 50° and 70°:",opts:["50°","60°","70°","80°"],ans:"60°",exp:"180-50-70=60°."},
+‎{q:"LCM of 12 and 18:",opts:["6","24","36","72"],ans:"36",exp:"LCM=2²×3²=36."},
+‎{q:"Solve x²-5x+6=0:",opts:["x=2,3","x=1,6","x=-2,-3","x=1,5"],ans:"x=2,3",exp:"(x-2)(x-3)=0."},
+‎{q:"Car travels 120 km in 2 hours. Average speed:",opts:["40","50","60","80"],ans:"60",exp:"120/2=60 km/h."},
+‎{q:"2³×2²=?",opts:["10","16","32","64"],ans:"32",exp:"2^5=32."},
+‎{q:"0.375 as a fraction:",opts:["3/8","3/5","1/3","5/8"],ans:"3/8",exp:"375/1000=3/8."},
+‎{q:"Perimeter of rectangle 8cm×5cm:",opts:["13","26","40","48"],ans:"26",exp:"2(8+5)=26 cm."},
+‎{q:"y∝x, y=12 when x=4. Find y when x=7:",opts:["18","21","24","28"],ans:"21",exp:"k=3; y=3×7=21."},
+‎{q:"⁵C₂=?",opts:["5","10","15","20"],ans:"10",exp:"5!/(2!3!)=10."},
+‎],
+‎eng:[
+‎{q:"Opposite of BENEVOLENT:",opts:["Kind","Generous","Malevolent","Charitable"],ans:"Malevolent",exp:"Malevolent means wishing evil on others."},
+‎{q:"Fill gap: 'Students __ assignment before deadline.'",opts:["submitted","submit","submitting","have submit"],ans:"submitted",exp:"Past tense needed."},
+‎{q:"'The wind howled' — figure of speech:",opts:["Simile","Metaphor","Personification","Hyperbole"],ans:"Personification",exp:"Wind given human/animal action."},
+‎{q:"Correctly spelt word:",opts:["Accomodation","Accommodation","Acommodation","Accommodasion"],ans:"Accommodation",exp:"Double 'c' and double 'm'."},
+‎{q:"Plural of 'phenomenon':",opts:["Phenomenons","Phenomenas","Phenomena","Phenomenies"],ans:"Phenomena",exp:"Greek origin: phenomena."},
+‎{q:"Indirect object in 'She gave him a book':",opts:["She","him","a book","gave"],ans:"him",exp:"Recipient of the direct object."},
+‎{q:"Correct sentence:",opts:["Neither of them are right.","Neither of them is right.","Neither of them were right.","Neither of them be right."],ans:"Neither of them is right.",exp:"'Neither' takes singular verb."},
+‎{q:"'Gregarious' means:",opts:["Lonely","Sociable","Aggressive","Timid"],ans:"Sociable",exp:"Enjoys crowds and socialising."},
+‎{q:"'Although it was raining' — clause type:",opts:["Noun","Relative","Adverbial","Adjectival"],ans:"Adverbial",exp:"Modifies the verb 'continued'."},
+‎{q:"Correct semicolon use:",opts:["I love reading; books are great.","I love reading; and books.","Reading; is my hobby.","I; love reading."],ans:"I love reading; books are great.",exp:"Joins two independent clauses."},
+‎{q:"Antonym of 'verbose':",opts:["Lengthy","Concise","Wordy","Elaborate"],ans:"Concise",exp:"Brief and to the point."},
+‎{q:"'To bite the bullet' means:",opts:["Eat ammunition","Endure pain","Argue aggressively","Act rashly"],ans:"Endure pain",exp:"Tolerate difficulty and get through it."},
+‎{q:"'Quickly' in 'She ran quickly' is a:",opts:["Adjective","Verb","Adverb","Noun"],ans:"Adverb",exp:"Modifies the verb 'ran'."},
+‎{q:"Passive of 'The teacher taught the students':",opts:["Students were taught by the teacher.","Teacher was taught by students.","Students taught the teacher.","Teaching was done to students."],ans:"Students were taught by the teacher.",exp:"Object becomes subject in passive."},
+‎{q:"Word that rhymes with 'bouquet':",opts:["Bucket","Okay","Blanket","Basket"],ans:"Okay",exp:"Bouquet = 'boo-KAY'."},
+‎{q:"Correctly punctuated:",opts:["Its a lovely day.","It's a lovely day.","Its' a lovely day.","It is, a lovely day."],ans:"It's a lovely day.",exp:"It's = It is."},
+‎{q:"'Ephemeral' means:",opts:["Permanent","Long-lasting","Short-lived","Ancient"],ans:"Short-lived",exp:"Lasts a very short time."},
+‎{q:"Error in: 'Each of the boys have done their work.'",opts:["Each","have","their","work"],ans:"have",exp:"'Each' is singular → 'has'."},
+‎{q:"Word imitating the sound it describes:",opts:["Alliteration","Onomatopoeia","Assonance","Hyperbole"],ans:"Onomatopoeia",exp:"E.g. buzz, hiss."},
+‎{q:"'The pen is mightier than the sword' is:",opts:["Simile","Irony","Metaphor","Oxymoron"],ans:"Metaphor",exp:"Direct equation without 'like/as'."},
+‎],
+‎bio:[
+‎{q:"Powerhouse of the cell:",opts:["Nucleus","Ribosome","Mitochondria","Golgi apparatus"],ans:"Mitochondria",exp:"Produces ATP via cellular respiration."},
+‎{q:"Universal blood donor group:",opts:["A","B","AB","O"],ans:"O",exp:"O negative donates to all groups."},
+‎{q:"Photosynthesis occurs in:",opts:["Mitochondria","Ribosome","Chloroplast","Vacuole"],ans:"Chloroplast",exp:"Contains chlorophyll."},
+‎{q:"Water loss through plant leaves:",opts:["Transpiration","Respiration","Perspiration","Evaporation"],ans:"Transpiration",exp:"Through stomata."},
+‎{q:"Organ that produces insulin:",opts:["Liver","Kidney","Pancreas","Spleen"],ans:"Pancreas",exp:"Islets of Langerhans."},
+‎{q:"DNA replication occurs in:",opts:["G1","S phase","G2","M phase"],ans:"S phase",exp:"Synthesis phase."},
+‎{q:"Basic unit of heredity:",opts:["Chromosome","Gene","Allele","Nucleus"],ans:"Gene",exp:"Segment of DNA encoding a trait."},
+‎{q:"Kingdom of fungi:",opts:["Plantae","Animalia","Fungi","Protista"],ans:"Fungi",exp:"Their own distinct kingdom."},
+‎{q:"Cell division producing gametes:",opts:["Mitosis","Meiosis","Binary fission","Budding"],ans:"Meiosis",exp:"Produces haploid gametes."},
+‎{q:"Gas released in photosynthesis:",opts:["Carbon dioxide","Nitrogen","Oxygen","Hydrogen"],ans:"Oxygen",exp:"By-product of water splitting."},
+‎{q:"Fluid-mosaic model describes:",opts:["Nucleus","Cell wall","Cell membrane","Mitochondria"],ans:"Cell membrane",exp:"Phospholipid bilayer structure."},
+‎{q:"Haemoglobin found in:",opts:["White blood cells","Platelets","Red blood cells","Plasma"],ans:"Red blood cells",exp:"Carries oxygen."},
+‎{q:"Brain part controlling balance:",opts:["Cerebrum","Medulla oblongata","Cerebellum","Hypothalamus"],ans:"Cerebellum",exp:"Coordinates movement and balance."},
+‎{q:"Osmosis: water moves from:",opts:["High solute to low solute","Low water to high potential","High to low water potential","Low salt to high salt"],ans:"High to low water potential",exp:"Through semi-permeable membrane."},
+‎{q:"Scientific name of humans:",opts:["Homo erectus","Homo sapiens","Homo habilis","Homo neanderthalensis"],ans:"Homo sapiens",exp:"Latin for 'wise man'."},
+‎{q:"Vitamin produced by sunlight:",opts:["Vitamin A","Vitamin B12","Vitamin C","Vitamin D"],ans:"Vitamin D",exp:"UV triggers skin synthesis."},
+‎{q:"Enzyme breaking starch in mouth:",opts:["Pepsin","Lipase","Amylase","Trypsin"],ans:"Amylase",exp:"Salivary amylase."},
+‎{q:"Reproduction requiring two parents:",opts:["Budding","Binary fission","Sexual reproduction","Vegetative propagation"],ans:"Sexual reproduction",exp:"Fertilisation of gametes."},
+‎{q:"Function of nephron:",opts:["Digest food","Filter blood/form urine","Produce hormones","Exchange gases"],ans:"Filter blood/form urine",exp:"Functional unit of kidney."},
+‎{q:"Vitamin C deficiency causes:",opts:["Rickets","Scurvy","Beriberi","Pellagra"],ans:"Scurvy",exp:"Bleeding gums, weak immunity."},
+‎],
+‎phy:[
+‎{q:"Which is a vector quantity?",opts:["Speed","Mass","Temperature","Velocity"],ans:"Velocity",exp:"Has magnitude and direction."},
+‎{q:"SI unit of force:",opts:["Joule","Watt","Newton","Pascal"],ans:"Newton",exp:"Named after Isaac Newton."},
+‎{q:"Weight of 5 kg object on Earth:",opts:["5 N","10 N","50 N","500 N"],ans:"50 N",exp:"W=mg=5×10=50 N."},
+‎{q:"Newton's law: action = reaction:",opts:["First","Second","Third","Law of gravitation"],ans:"Third",exp:"Every action has equal, opposite reaction."},
+‎{q:"Wave requiring a medium:",opts:["Radio waves","Light waves","Sound waves","X-rays"],ans:"Sound waves",exp:"Mechanical wave needs medium."},
+‎{q:"Speed of light in vacuum:",opts:["3×10⁶ m/s","3×10⁸ m/s","3×10¹⁰ m/s","3×10⁴ m/s"],ans:"3×10⁸ m/s",exp:"Approximately 3×10⁸ m/s."},
+‎{q:"Ohm's Law: current is ___ voltage:",opts:["Inversely proportional","Directly proportional","Equal to","Independent of"],ans:"Directly proportional",exp:"V=IR; at constant R."},
+‎{q:"Mirror used in car headlights:",opts:["Plane","Concave","Convex","Cylindrical"],ans:"Concave",exp:"Converges light to parallel beam."},
+‎{q:"Unit of electrical resistance:",opts:["Ampere","Volt","Ohm","Watt"],ans:"Ohm",exp:"Measured in Ohms (Ω)."},
+‎{q:"Straw appears bent in water due to:",opts:["Reflection","Diffraction","Refraction","Dispersion"],ans:"Refraction",exp:"Light bends between media."},
+‎{q:"Energy in stretched spring:",opts:["Kinetic","Thermal","Elastic potential","Chemical"],ans:"Elastic potential",exp:"Stored in deformed elastic material."},
+‎{q:"Nigeria mains electricity frequency:",opts:["50 Hz","60 Hz","100 Hz","220 Hz"],ans:"50 Hz",exp:"220V, 50 Hz AC."},
+‎{q:"Gamma, X-ray, radio waves are all:",opts:["Mechanical waves","Electromagnetic waves","Sound waves","Longitudinal waves"],ans:"Electromagnetic waves",exp:"No medium required."},
+‎{q:"Body in equilibrium: net force is:",opts:["Maximum","Minimum","Unity","Zero"],ans:"Zero",exp:"No acceleration = zero net force."},
+‎{q:"Good conductor of electricity:",opts:["Glass","Rubber","Copper","Wood"],ans:"Copper",exp:"Free electrons allow conduction."},
+‎{q:"Liquid to gas at boiling point:",opts:["Melting","Condensation","Evaporation","Vaporisation"],ans:"Vaporisation",exp:"Transition at boiling point."},
+‎{q:"P = F/A. F=20N, A=4m². P=?",opts:["5 Pa","10 Pa","80 Pa","24 Pa"],ans:"5 Pa",exp:"P=20/4=5 Pa."},
+‎{q:"Lens correcting myopia:",opts:["Convex","Concave","Bifocal","Plane"],ans:"Concave",exp:"Diverging lens corrects short sight."},
+‎{q:"Particle with no charge:",opts:["Proton","Electron","Neutron","Ion"],ans:"Neutron",exp:"Electrically neutral."},
+‎{q:"W=F×d. F=10N, d=5m. W=?",opts:["2 J","15 J","50 J","500 J"],ans:"50 J",exp:"W=10×5=50 J."},
+‎],
+‎chem:[
+‎{q:"Atomic number of Carbon:",opts:["6","8","12","14"],ans:"6",exp:"6 protons → atomic number 6."},
+‎{q:"Which is NOT a mixture?",opts:["Air","Seawater","Brass","Distilled water"],ans:"Distilled water",exp:"Pure substance H₂O."},
+‎{q:"pH of neutral solution:",opts:["0","7","10","14"],ans:"7",exp:"Below 7 = acid, above 7 = alkali."},
+‎{q:"Chemical symbol for Gold:",opts:["Go","Gd","Au","Ag"],ans:"Au",exp:"From Latin 'Aurum'."},
+‎{q:"Converting iron ore to iron:",opts:["Electrolysis","Smelting","Fractional distillation","Cracking"],ans:"Smelting",exp:"Heat + coke in blast furnace."},
+‎{q:"Gas when HCl reacts with zinc:",opts:["Oxygen","Carbon dioxide","Hydrogen","Chlorine"],ans:"Hydrogen",exp:"Zn+2HCl→ZnCl₂+H₂↑"},
+‎{q:"Electrons in neutral Sodium atom:",opts:["11","12","23","10"],ans:"11",exp:"Atomic number=11."},
+‎{q:"Alkanes have:",opts:["Double bonds","Triple bonds","Only single bonds","Benzene rings"],ans:"Only single bonds",exp:"Saturated hydrocarbons."},
+‎{q:"Bond formed by sharing electrons:",opts:["Ionic","Metallic","Covalent","Hydrogen"],ans:"Covalent",exp:"Shared electron pairs."},
+‎{q:"Chemical formula of water:",opts:["H₂O₂","HO","H₂O","H₃O"],ans:"H₂O",exp:"Two H, one O."},
+‎{q:"Example of physical change:",opts:["Burning wood","Rusting iron","Dissolving sugar","Cooking egg"],ans:"Dissolving sugar",exp:"Recoverable by evaporation."},
+‎{q:"One mole contains:",opts:["6.02×10²²","6.02×10²³","6.02×10²⁴","6.02×10²¹"],ans:"6.02×10²³",exp:"Avogadro's number."},
+‎{q:"An acid donates:",opts:["Electrons","Protons","Neutrons","OH⁻ ions"],ans:"Protons",exp:"Brønsted-Lowry: proton donor."},
+‎{q:"Most reactive metal:",opts:["Gold","Silver","Copper","Potassium"],ans:"Potassium",exp:"Top of reactivity series."},
+‎{q:"Fractional distillation separates:",opts:["Salt from water","Crude oil","Sand from water","Iron from steel"],ans:"Crude oil",exp:"By differing boiling points."},
+‎{q:"Formula of sodium chloride:",opts:["NaCl","NaOH","Na₂O","NaCO₃"],ans:"NaCl",exp:"Na⁺ + Cl⁻."},
+‎{q:"Rusting is an example of:",opts:["Physical change","Reduction","Oxidation","Neutralisation"],ans:"Oxidation",exp:"Iron + oxygen + water → rust."},
+‎{q:"Noble gas:",opts:["Nitrogen","Chlorine","Argon","Oxygen"],ans:"Argon",exp:"Group 18, chemically inert."},
+‎{q:"Acid + Base produces:",opts:["Oxide","Salt and water","Gas","Alkali"],ans:"Salt and water",exp:"Neutralisation reaction."},
+‎{q:"Liquid to gas below boiling point:",opts:["Condensation","Sublimation","Evaporation","Vaporisation"],ans:"Evaporation",exp:"Surface phenomenon below bp."},
+‎]
+‎};
+‎
+‎const SUBJS=[
+‎  {id:'math',label:'Mathematics',cls:'s-math',bar:'bar-math',color:'#f59e0b'},
+‎  {id:'eng', label:'English',    cls:'s-eng', bar:'bar-eng', color:'#3b82f6'},
+‎  {id:'bio', label:'Biology',    cls:'s-bio', bar:'bar-bio', color:'#22c55e'},
+‎  {id:'phy', label:'Physics',    cls:'s-phy', bar:'bar-phy', color:'#a78bfa'},
+‎  {id:'chem',label:'Chemistry',  cls:'s-chem',bar:'bar-chem',color:'#f43f5e'},
+‎];
+‎
+‎const QUOTES=[
+‎  "Success is not final, failure is not fatal — it is the courage to continue that counts.",
+‎  "The secret of getting ahead is getting started.",
+‎  "Don't watch the clock; do what it does. Keep going.",
+‎  "Believe you can and you're halfway there.",
+‎  "Hard work beats talent when talent doesn't work hard.",
+‎  "Your future is created by what you do today, not tomorrow.",
+‎  "Push yourself because no one else is going to do it for you.",
+‎  "Great things never come from comfort zones.",
+‎  "Dream big. Work hard. Stay focused.",
+‎  "Strive for progress, not perfection.",
+‎];
+‎
+‎const AVATARS=['🦁','🐯','🦊','🐺','🦅','🐉','🦋','🌟','⚡','🔥','💎','🚀'];
+‎
+‎// ═══════════════════════════════════════════════════
+‎//  STATE
+‎// ═══════════════════════════════════════════════════
+‎let currentUser=null, userProfile=null;
+‎let session={questions:[],answers:{},flags:{},currentIdx:0,secondsLeft:5400,timerInterval:null,paused:false,startTime:null};
+‎let calcExpr='',calcResult=false;
+‎let reviewFilter='all';
+‎
+‎// ═══════════════════════════════════════════════════
+‎//  AUTH STATE LISTENER
+‎// ═══════════════════════════════════════════════════
+‎onAuthStateChanged(auth, async user=>{
+‎  if(user){
+‎    currentUser=user;
+‎    await loadProfile();
+‎    showScreen('dashboard');
+‎    renderDashboard();
+‎  } else {
+‎    currentUser=null; userProfile=null;
+‎    showScreen('auth');
+‎  }
+‎});
+‎
+‎// ═══════════════════════════════════════════════════
+‎//  PROFILE
+‎// ═══════════════════════════════════════════════════
+‎async function loadProfile(){
+‎  const snap=await getDoc(doc(db,'users',currentUser.uid));
+‎  if(snap.exists()) userProfile=snap.data();
+‎}
+‎
+‎async function createProfile(username,avatarIdx){
+‎  const data={
+‎    username, avatarIdx,
+‎    email:currentUser.email,
+‎    joinDate:serverTimestamp(),
+‎    totalSessions:0,
+‎    totalCorrect:0,
+‎    totalQuestions:0,
+‎    bestScore:0,
+‎    bestPct:0,
+‎  };
+‎  await setDoc(doc(db,'users',currentUser.uid),data);
+‎  userProfile=data;
+‎}
+‎
+‎// ═══════════════════════════════════════════════════
+‎//  AUTH UI
+‎// ═══════════════════════════════════════════════════
+‎window.showAuthTab=function(tab){
+‎  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+‎  document.querySelector(`.auth-tab[data-tab="${tab}"]`).classList.add('active');
+‎  document.getElementById('loginForm').style.display=tab==='login'?'flex':'none';
+‎  document.getElementById('signupForm').style.display=tab==='signup'?'flex':'none';
+‎  clearAuthMsg();
+‎};
+‎
+‎window.handleLogin=async function(){
+‎  const email=v('loginEmail'),pass=v('loginPass');
+‎  if(!email||!pass){showAuthMsg('Please fill all fields.','error');return;}
+‎  setAuthLoading(true,'loginBtn','Logging in…');
+‎  try{
+‎    await signInWithEmailAndPassword(auth,email,pass);
+‎  }catch(e){
+‎    showAuthMsg(friendlyError(e),'error');
+‎    setAuthLoading(false,'loginBtn','Log In');
+‎  }
+‎};
+‎
+‎window.handleSignup=async function(){
+‎  const username=v('signupUsername'),email=v('signupEmail'),
+‎        pass=v('signupPass'),confirm=v('signupConfirm');
+‎  if(!username||!email||!pass||!confirm){showAuthMsg('Please fill all fields.','error');return;}
+‎  if(pass!==confirm){showAuthMsg('Passwords do not match.','error');return;}
+‎  if(pass.length<6){showAuthMsg('Password must be at least 6 characters.','error');return;}
+‎  if(username.length<3){showAuthMsg('Username must be at least 3 characters.','error');return;}
+‎  setAuthLoading(true,'signupBtn','Creating account…');
+‎  try{
+‎    const cred=await createUserWithEmailAndPassword(auth,email,pass);
+‎    currentUser=cred.user;
+‎    await createProfile(username,0);
+‎    showScreen('welcome');
+‎  }catch(e){
+‎    showAuthMsg(friendlyError(e),'error');
+‎    setAuthLoading(false,'signupBtn','Sign Up');
+‎  }
+‎};
+‎
+‎window.handleForgotPassword=async function(){
+‎  const email=v('loginEmail');
+‎  if(!email){showAuthMsg('Enter your email above first.','error');return;}
+‎  try{
+‎    await sendPasswordResetEmail(auth,email);
+‎    showAuthMsg('Reset link sent! Check your email.','success');
+‎  }catch(e){showAuthMsg(friendlyError(e),'error');}
+‎
